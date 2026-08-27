@@ -11,8 +11,8 @@ pip install -e .
 pip install -r ../requirements.txt
 ```
 
-Fine-tuning was run on a Google Colab T4 GPU instance (high-RAM shape).
-MCD generation/evaluation was run on an A100 GPU instance.
+Fine-tuning was run on a Google Colab A100 GPU instance (high-RAM shape).
+MCD generation/evaluation was run on an A100 GPU or T4 GPU instance.
 
 ## 2. Download base model weights
 
