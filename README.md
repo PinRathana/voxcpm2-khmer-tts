@@ -2,9 +2,7 @@
 
 Fine-tune [VoxCPM2](https://github.com/OpenBMB/VoxCPM) (OpenBMB) — a
 diffusion-transformer-based voice-cloning TTS model — on Khmer speech using
-LoRA, and evaluate it against its own zero-shot baseline. See the companion
-repo [`omnivoice-khmer-tts`](../omnivoice-khmer-tts) for the second model
-evaluated on the same corpus and shared test set.
+LoRA, and evaluate it against its own zero-shot baseline.
 
 ## About
 
@@ -18,12 +16,6 @@ project fine-tunes VoxCPM2 with LoRA (rank 64) on a single-narrator,
 2. How much does LoRA fine-tuning improve on that baseline, and does the
    checkpoint with the lowest validation loss actually produce the best
    speech?
-
-Both are answered objectively with Mel Cepstral Distortion (MCD) against a
-shared, held-out 150-utterance test set, verified to be excluded from
-training. Notably, fine-tuning did **not** improve MCD over the zero-shot
-baseline in this project — see `docs/BUGS.md` §4 for the investigation into
-this result, documented as a genuine finding rather than a resolved bug.
 
 ## Pipeline
 
@@ -66,7 +58,7 @@ more natural in informal listening despite scoring worse on MCD.
 
 ```bash
 # 1. Clone this repo and VoxCPM, install both
-git clone <this-repo-url> voxcpm2-khmer-tts
+git clone https://github.com/PinRathana/voxcpm2-khmer-tts.git
 cd voxcpm2-khmer-tts
 git clone https://github.com/OpenBMB/VoxCPM.git
 cd VoxCPM && pip install -e . && cd ..
