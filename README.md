@@ -52,10 +52,17 @@ utterances, and — verified in `docs/BUGS.md` §3 — against the
 
 Lower is better for both columns. Fine-tuned checkpoints achieved
 substantially lower validation loss and sounded more natural in informal
-listening, yet **both scored worse on MCD than the zero-shot baseline** —
+listening, yet both scored worse on MCD than the zero-shot baseline —
 the checkpoint with the lowest logged loss (step 1,500) was not the best
-performer on the objective metric. See `docs/BUGS.md` §4 for the
-investigation into this discrepancy.
+performer on the objective metric. Pipeline consistency, LoRA loading, and
+timing/duration were all independently verified to rule out an evaluation
+bug (see docs/BUGS.md §4), so this looks like a genuine case of MCD
+diverging from perceived quality rather than a broken measurement. A formal
+MOS (Mean Opinion Score) listening study with native Khmer speakers would
+be the natural next step to settle which checkpoint is actually better —
+this project did not have the resources to run one, so the fine-tuned
+checkpoints should not be assumed worse in practice just because they
+scored worse on MCD.
 
 ## Quickstart
 
