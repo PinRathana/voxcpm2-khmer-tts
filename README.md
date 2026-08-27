@@ -44,15 +44,18 @@ utterances, and — verified in `docs/BUGS.md` §3 — against the
 
 ## Results summary
 
-| Configuration | Average MCD (dB) |
-|---|---|
-| Zero-shot (pretrained) | **6.52 (best)** |
-| Fine-tuned, step 1,500 | 6.86 |
-| Fine-tuned, step 4,999 | 6.82 |
+| Configuration | Validation Loss | Average MCD (dB) |
+|---|---|---|
+| Zero-shot (pretrained) | n/a | **6.52 (best)** |
+| Fine-tuned, step 1,500 | 0.7441 (lowest logged) | 6.86 |
+| Fine-tuned, step 4,999 | 0.7525 | 6.82 |
 
-Lower is better (synthesized speech closer to real reference recordings).
-Fine-tuned checkpoints showed substantially lower training loss and sounded
-more natural in informal listening despite scoring worse on MCD.
+Lower is better for both columns. Fine-tuned checkpoints achieved
+substantially lower validation loss and sounded more natural in informal
+listening, yet **both scored worse on MCD than the zero-shot baseline** —
+the checkpoint with the lowest logged loss (step 1,500) was not the best
+performer on the objective metric. See `docs/BUGS.md` §4 for the
+investigation into this discrepancy.
 
 ## Quickstart
 
