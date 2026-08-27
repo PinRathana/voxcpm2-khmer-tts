@@ -1,0 +1,27 @@
+# Data and model artifacts (large, machine-specific -- never commit)
+*.wav
+*.jsonl
+model/
+checkpoint-*/
+data/
+*.safetensors
+*.pt
+*.pth
+*.bin
+
+# Google Drive / Colab
+drive/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# OS
+.DS_Store
+
+# VoxCPM2-specific
+step_*/
+voxcpm_checkpoints/
+voxcpm_logs/

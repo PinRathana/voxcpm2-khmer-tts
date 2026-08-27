@@ -1,0 +1,162 @@
+# VoxCPM2 Khmer TTS
+
+Fine-tune [VoxCPM2](https://github.com/OpenBMB/VoxCPM) (OpenBMB) — a
+diffusion-transformer-based voice-cloning TTS model — on Khmer speech using
+LoRA, and evaluate it against its own zero-shot baseline. See the companion
+repo [`omnivoice-khmer-tts`](../omnivoice-khmer-tts) for the second model
+evaluated on the same corpus and shared test set.
+
+## About
+
+Khmer is a low-resource language for TTS: pretrained models rarely support
+it out of the box, and high-quality Khmer speech corpora are scarce. This
+project fine-tunes VoxCPM2 with LoRA (rank 64) on a single-narrator,
+19-hour Khmer corpus and asks two questions:
+
+1. How well does VoxCPM2 synthesize Khmer speech **zero-shot** (no
+   Khmer-specific training)?
+2. How much does LoRA fine-tuning improve on that baseline, and does the
+   checkpoint with the lowest validation loss actually produce the best
+   speech?
+
+Both are answered objectively with Mel Cepstral Distortion (MCD) against a
+shared, held-out 150-utterance test set, verified to be excluded from
+training. Notably, fine-tuning did **not** improve MCD over the zero-shot
+baseline in this project — see `docs/BUGS.md` §4 for the investigation into
+this result, documented as a genuine finding rather than a resolved bug.
+
+## Pipeline
+
+```
+raw audio + transcripts (story / chapter / speaker / transcript.csv)
+        |  make_voxcpm_manifest.py
+        v
+train.jsonl / val.jsonl  (90/10 split, seed 42)
+        |  train.sh  (LoRA, rank 64 / alpha 128)
+        v
+VoxCPM2 LoRA checkpoints  (every 500 steps, lora_config.json + lora_weights.safetensors)
+        |
+        +-- build_eval_list.py     -> shared 150-file ground-truth set
+        +-- generate_zeroshot.py   -> zero-shot synthesized audio
+        +-- generate_finetuned.py  -> per-checkpoint synthesized audio
+        |
+        v
+        calculate_mcd.py  ->  MCD score per checkpoint vs. shared test set
+        gradio_demo.py    ->  interactive baseline vs. fine-tuned comparison
+```
+
+The **shared 150-file test set** is what makes the zero-shot-vs-fine-tuned
+comparison valid: every checkpoint is scored against the *same* held-out
+utterances, and — verified in `docs/BUGS.md` §3 — against the
+`omnivoice-khmer-tts` repo's identical held-out split too.
+
+## Results summary
+
+| Configuration | Average MCD (dB) |
+|---|---|
+| Zero-shot (pretrained) | **6.52 (best)** |
+| Fine-tuned, step 1,500 | 6.86 |
+| Fine-tuned, step 4,999 | 6.82 |
+
+Lower is better (synthesized speech closer to real reference recordings).
+Fine-tuned checkpoints showed substantially lower training loss and sounded
+more natural in informal listening despite scoring worse on MCD.
+
+## Quickstart
+
+```bash
+# 1. Clone this repo and VoxCPM, install both
+git clone <this-repo-url> voxcpm2-khmer-tts
+cd voxcpm2-khmer-tts
+git clone https://github.com/OpenBMB/VoxCPM.git
+cd VoxCPM && pip install -e . && cd ..
+pip install -r requirements.txt
+
+# 2. Download base weights and build the dataset manifest
+python -c "from huggingface_hub import snapshot_download; \
+    snapshot_download(repo_id='openbmb/VoxCPM2', local_dir='$DATA_DIR/pretrained_VoxCPM2')"
+
+python scripts/data_prep/make_voxcpm_manifest.py \
+    --root "/path/to/corpus/Female" \
+    --out_dir "$DATA_DIR/voxcpm_manifests/female_full" \
+    --val_ratio 0.1 --ref_audio_ratio 0.4 --text_field normalized_text
+
+# 3. Fine-tune with LoRA
+#    (edit configs/train_config_lora.yaml paths first)
+bash scripts/train/train.sh VoxCPM configs/train_config_lora.yaml
+
+# 4. Build the evaluation set, synthesize, and score
+python scripts/evaluation/build_eval_list.py \
+    --dev-jsonl "$DATA_DIR/voxcpm_manifests/female_full/val.jsonl" \
+    --ground-truth-dir "$DATA_DIR/eval/ground_truth" \
+    --eval-list-out "$DATA_DIR/eval/mcd_eval_list.json"
+
+python scripts/synthesis/generate_finetuned.py \
+    --eval-list "$DATA_DIR/eval/mcd_eval_list.json" \
+    --ref-audio /path/to/reference_clip.wav --ref-text "<transcript>" \
+    --base-model "$DATA_DIR/pretrained_VoxCPM2" \
+    --lora-weights-path "$DATA_DIR/voxcpm_checkpoints/female_full_lora/step_0001500" \
+    --output-dir "$DATA_DIR/eval/synthesized_step1500"
+
+python scripts/evaluation/calculate_mcd.py \
+    --ground-truth "$DATA_DIR/eval/ground_truth" \
+    --synthesized "$DATA_DIR/eval/synthesized_step1500"
+```
+
+`$DATA_DIR` is wherever you want base weights, checkpoints, manifests, and
+evaluation artifacts stored (e.g. a Google Drive-mounted path in Colab). See
+[`docs/REPRODUCE.md`](docs/REPRODUCE.md) for every step, every flag
+explained, and how to reuse `omnivoice-khmer-tts`'s ground-truth set. To try
+it interactively: `python scripts/demo/gradio_demo.py`.
+
+## Configuration
+
+| File | Purpose |
+|---|---|
+| `configs/train_config_lora.yaml` | LoRA rank/alpha/targets, learning rate, batch size, manifest and checkpoint paths |
+
+Key hyperparameters actually used in this project: LoRA rank `64`, alpha
+`128`, applied to attention projections (q/k/v/o) in both the
+language-model and diffusion-transformer towers; learning rate `1e-4`;
+checkpoints saved every 500 steps. Full details in Section 4.2 of the
+accompanying technical report.
+
+## Model and dataset at a glance
+
+- Base model: `openbmb/VoxCPM2`
+- Fine-tuning: LoRA, rank 64 / alpha 128, attention projections only
+  (fusion/projection layers not adapted)
+- Dataset: single-narrator (female) Khmer corpus, 11,746 clips, 19.03 hours, 10 stories
+- Split: 90% train / 10% val, random seed 42
+
+## Repository layout
+
+```
+voxcpm2-khmer-tts/
+├── configs/            LoRA training config
+├── scripts/
+│   ├── data_prep/      raw corpus -> train/val JSONL manifests
+│   ├── train/           training launch wrapper
+│   ├── synthesis/       zero-shot and fine-tuned (LoRA) checkpoint generation
+│   ├── evaluation/      MCD scoring, eval-set construction, cleanup
+│   └── demo/            Gradio side-by-side baseline vs. fine-tuned demo
+└── docs/                reproduction recipe, bugs found and fixed
+```
+
+## Documentation
+
+- [`docs/REPRODUCE.md`](docs/REPRODUCE.md) — exact reproduction recipe, start to finish, every flag explained.
+- [`docs/BUGS.md`](docs/BUGS.md) — issues found during development (custom LoRA checkpoint format, denoiser/pipeline inconsistency, split-overlap verification) and the fine-tuned-vs-zero-shot MCD finding, with the investigation that ruled out pipeline error.
+
+## Requirements
+
+- A CUDA GPU is required for fine-tuning and speech synthesis. Evaluation-set
+  construction and MCD scoring run on CPU. This project used a Google Colab
+  T4 instance for fine-tuning and an A100 instance for batch MCD generation.
+- See `requirements.txt` for pinned package versions (extracted from the
+  actual environment used, including the exact VoxCPM commit hash this
+  project was built against).
+
+## License
+
+[INFORMATION NEEDED — confirm license before publishing]

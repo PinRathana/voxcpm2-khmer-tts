@@ -1,0 +1,36 @@
+# Extracted from a full `pip freeze` captured in the VoxCPM2 fine-tuning
+# Colab environment (large preinstalled scientific-computing stack,
+# unrelated to this project, is omitted here).
+
+# --- VoxCPM2 itself (editable install, exact commit used in this project) ---
+-e git+https://github.com/OpenBMB/VoxCPM.git@f5a1c6a6b901bc732e20f0d59a369f6829ad717a#egg=voxcpm
+
+# --- Core deep learning stack ---
+torch==2.11.0+cu128
+torchaudio==2.11.0+cu128
+torchvision==0.26.0+cu128
+transformers==5.15.0
+accelerate==1.14.0
+safetensors==0.8.0
+huggingface_hub==1.27.0
+
+# --- Audio I/O, DSP, and the auxiliary denoiser pipeline ---
+soundfile==0.14.0
+librosa==0.11.0
+numba==0.61.2
+llvmlite==0.44.0
+modelscope==1.39.1
+modelscope-hub==0.2.0
+funasr==1.4.4
+
+# --- Demo interface ---
+gradio==6.24.0
+gradio_client==2.6.0
+
+# --- Investigated but not used -- this project's LoRA checkpoints use a
+#     custom format, not standard PEFT adapters (see docs/BUGS.md) ---
+peft==0.20.0
+
+# --- Evaluation-only (installed separately in the MCD notebook, not
+#     captured in this environment's freeze; version confirmed from install log) ---
+pymcd==0.2.1
