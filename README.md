@@ -46,7 +46,7 @@ utterances, and — verified in `docs/BUGS.md` §3 — against the
 
 | Configuration | Validation Loss | Average MCD (dB) |
 |---|---|---|
-| Zero-shot (pretrained) | n/a | **6.52 (best)** |
+| Zero-shot (pretrained) | 0.9408 | **6.52 (best)** |
 | Fine-tuned, step 1,500 | 0.7441 (lowest logged) | 6.86 |
 | Fine-tuned, step 4,999 | 0.7525 | 6.82 |
 
